@@ -1,0 +1,890 @@
+{
+  "name": "Fellow → HubSpot (notas de IA)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "A cada 15 min",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== CONFIGURAÇÃO =====\n// DRY_RUN = true: monta as notas e mostra a prévia no nó \"Resumo\", sem chamar o HubSpot.\n// Só troque para false depois de aprovar a prévia.\nconst DRY_RUN = true;\nconst LOOKBACK_HOURS = 72;     // só considera reuniões recentes\nconst ASSOC_TYPE_ID = 1249;    // Nota -> Projeto (HUBSPOT_DEFINED) neste portal\nreturn [{ json: { dryRun: DRY_RUN, lookbackHours: LOOKBACK_HOURS, assocTypeId: ASSOC_TYPE_ID } }];\n"
+      },
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "UefD33Ul8NoufSoG",
+          "cachedResultName": "fellow_hubspot_enviadas"
+        },
+        "returnAll": true
+      },
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Ler enviadas",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        440,
+        300
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sua-empresa.fellow.app/api/v1/recordings",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "acme-fellow-hubspot-sync/1.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"include\":{\"ai_notes\":true},\"pagination\":{\"page_size\":50}}",
+        "options": {}
+      },
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Fellow Matheus: gravações",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        300
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ID_DA_CREDENCIAL",
+          "name": "Fellow - Matheus"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sua-empresa.fellow.app/api/v1/notes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "acme-fellow-hubspot-sync/1.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"include\":{\"content_markdown\":true},\"pagination\":{\"page_size\":50}}",
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "body",
+                    "name": "pagination.cursor",
+                    "value": "={{ $response.body.notes.page_info.cursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.notes.page_info.cursor }}",
+              "limitPagesFetched": true,
+              "maxRequests": 3,
+              "requestInterval": 400
+            }
+          }
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000005",
+      "name": "Fellow Matheus: notas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        300
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ID_DA_CREDENCIAL",
+          "name": "Fellow - Matheus"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sua-empresa.fellow.app/api/v1/recordings",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "acme-fellow-hubspot-sync/1.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"include\":{\"ai_notes\":true},\"pagination\":{\"page_size\":50}}",
+        "options": {}
+      },
+      "id": "00000000-0000-4000-8000-000000000006",
+      "name": "Fellow Pessoa2: gravações",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Fellow - Pessoa2"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sua-empresa.fellow.app/api/v1/notes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "acme-fellow-hubspot-sync/1.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"include\":{\"content_markdown\":true},\"pagination\":{\"page_size\":50}}",
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "body",
+                    "name": "pagination.cursor",
+                    "value": "={{ $response.body.notes.page_info.cursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.notes.page_info.cursor }}",
+              "limitPagesFetched": true,
+              "maxRequests": 3,
+              "requestInterval": 400
+            }
+          }
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000007",
+      "name": "Fellow Pessoa2: notas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        300
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Fellow - Pessoa2"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sua-empresa.fellow.app/api/v1/recordings",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "acme-fellow-hubspot-sync/1.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"include\":{\"ai_notes\":true},\"pagination\":{\"page_size\":50}}",
+        "options": {}
+      },
+      "id": "00000000-0000-4000-8000-000000000008",
+      "name": "Fellow Pessoa3: gravações",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        300
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Fellow - Pessoa3"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sua-empresa.fellow.app/api/v1/notes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "acme-fellow-hubspot-sync/1.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"include\":{\"content_markdown\":true},\"pagination\":{\"page_size\":50}}",
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "body",
+                    "name": "pagination.cursor",
+                    "value": "={{ $response.body.notes.page_info.cursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.notes.page_info.cursor }}",
+              "limitPagesFetched": true,
+              "maxRequests": 3,
+              "requestInterval": 400
+            }
+          }
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000009",
+      "name": "Fellow Pessoa3: notas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        300
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Fellow - Pessoa3"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sua-empresa.fellow.app/api/v1/recordings",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "acme-fellow-hubspot-sync/1.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"include\":{\"ai_notes\":true},\"pagination\":{\"page_size\":50}}",
+        "options": {}
+      },
+      "id": "00000000-0000-4000-8000-000000000010",
+      "name": "Fellow Pessoa4: gravações",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        300
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Fellow - Pessoa4"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sua-empresa.fellow.app/api/v1/notes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "acme-fellow-hubspot-sync/1.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"include\":{\"content_markdown\":true},\"pagination\":{\"page_size\":50}}",
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "body",
+                    "name": "pagination.cursor",
+                    "value": "={{ $response.body.notes.page_info.cursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.notes.page_info.cursor }}",
+              "limitPagesFetched": true,
+              "maxRequests": 3,
+              "requestInterval": 400
+            }
+          }
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000011",
+      "name": "Fellow Pessoa4: notas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        300
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Fellow - Pessoa4"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sua-empresa.fellow.app/api/v1/recordings",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "acme-fellow-hubspot-sync/1.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"include\":{\"ai_notes\":true},\"pagination\":{\"page_size\":50}}",
+        "options": {}
+      },
+      "id": "00000000-0000-4000-8000-000000000012",
+      "name": "Fellow Pessoa5: gravações",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        300
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Fellow - Pessoa5"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sua-empresa.fellow.app/api/v1/notes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "acme-fellow-hubspot-sync/1.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"include\":{\"content_markdown\":true},\"pagination\":{\"page_size\":50}}",
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "body",
+                    "name": "pagination.cursor",
+                    "value": "={{ $response.body.notes.page_info.cursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.notes.page_info.cursor }}",
+              "limitPagesFetched": true,
+              "maxRequests": 3,
+              "requestInterval": 400
+            }
+          }
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000013",
+      "name": "Fellow Pessoa5: notas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        300
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Fellow - Pessoa5"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lógica pura do fluxo Fellow -> HubSpot (porte de fellow_to_hubspot.py).\n// Sem dependências: build_workflow.js cola este arquivo dentro do Code node\n// \"Planejar\" do n8n, e logic.test.js testa o mesmo código fora do n8n.\n// Não use require/process aqui: o Code node não tem acesso a eles.\n//\n// Formato da API do Fellow confirmado em 2026-11-18 (n8n, chave do Matheus):\n//   POST /recordings {include:{ai_notes:true}} -> { recordings: { page_info:{cursor}, data:[{\n//        id, title, started_at, event_guid, note_id, ai_notes:[{ id, is_active, title,\n//        sections:[{ title, type, content: string | [{text, assignees:[{full_name}]}]\n//                                          | [{title, bullet_points:[{text}]}] }] }] }] } }\n//   POST /notes {include:{content_markdown:true}} -> { notes: { page_info, data:[{\n//        id, title, event_guid, event_start, content_markdown }] } }\n//   content_markdown é a agenda/nota da reunião: é onde fica a tag [HSID:...].\n//   A API não devolve o link de recap; o link da reunião no Fellow é\n//   https://sua-empresa.fellow.app/meetings/<event_guid>/ (abre gravação + nota de IA).\n\nconst TAG_RE = /\\[HSID:(\\d+)\\]/;\nconst HUBSPOT_BODY_LIMIT = 65536;\nconst TRUNCATED_NOTICE = '<p>[nota truncada: veja a gravação completa no link acima]</p>';\nconst FELLOW_APP_URL = 'https://sua-empresa.fellow.app';\n\nfunction isEmpty(v) {\n  return v === null || v === undefined || v === '' ||\n    (Array.isArray(v) && v.length === 0) ||\n    (typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0);\n}\n\n// Primeiro valor não vazio entre vários caminhos (\"a.b\" = objeto aninhado).\nfunction pick(data, ...paths) {\n  for (const path of paths) {\n    let cur = data;\n    for (const part of path.split('.')) {\n      if (cur && typeof cur === 'object' && !Array.isArray(cur) && part in cur) cur = cur[part];\n      else { cur = null; break; }\n    }\n    if (!isEmpty(cur)) return cur;\n  }\n  return null;\n}\n\nfunction escapeHtml(text, quote) {\n  let out = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n  if (quote) out = out.replace(/\"/g, '&quot;').replace(/'/g, '&#x27;');\n  return out;\n}\n\n// ---------------------------------------------------------------------------\n// Nota de IA estruturada -> Markdown (o que o Zap recebia pronto como \"AI Notes\")\n// ---------------------------------------------------------------------------\nfunction oneLine(s) {\n  return String(s === null || s === undefined ? '' : s).replace(/\\s*\\n\\s*/g, ' ').trim();\n}\n\nfunction sectionItemToMarkdown(item) {\n  if (item === null || item === undefined) return '';\n  if (typeof item !== 'object') return '* ' + oneLine(item);\n  if (Array.isArray(item.bullet_points)) { // Topics: {title, bullet_points:[{text}]}\n    const lines = [];\n    if (item.title) lines.push('**' + oneLine(item.title) + '**');\n    for (const bp of item.bullet_points) {\n      const t = oneLine(bp && typeof bp === 'object' ? bp.text : bp);\n      if (t) lines.push('* ' + t);\n    }\n    return lines.join('\\n');\n  }\n  let text = oneLine(item.text !== undefined ? item.text : item.title);\n  if (!text) return '';\n  const names = (item.assignees || []).map((a) => a && a.full_name).filter(Boolean);\n  if (names.length) text += ' (' + names.join(', ') + ')';\n  return '* ' + text;\n}\n\n// Seção sem conteúdo (ex.: \"Decisions\" vazia) não gera título solto.\nfunction sectionToMarkdown(section) {\n  if (!section) return '';\n  const c = section.content;\n  let body = '';\n  if (typeof c === 'string') {\n    body = c.trim();\n  } else if (Array.isArray(c)) {\n    // Lista simples vira uma <ul>; tópicos (subtítulo + marcadores) ficam em blocos separados.\n    const blocks = c.map(sectionItemToMarkdown).filter(Boolean);\n    const hasTopics = c.some((x) => x && Array.isArray(x.bullet_points));\n    body = blocks.join(hasTopics ? '\\n\\n' : '\\n');\n  }\n  if (!body) return '';\n  return section.title ? '# ' + oneLine(section.title) + '\\n\\n' + body : body;\n}\n\n// ai_notes = [{is_active, sections:[...]}]. Usa os modelos ativos (ou todos, se nenhum).\nfunction aiNotesToMarkdown(aiNotes) {\n  if (typeof aiNotes === 'string') return aiNotes;\n  if (!Array.isArray(aiNotes) || aiNotes.length === 0) return '';\n  const active = aiNotes.filter((t) => t && t.is_active);\n  const templates = active.length ? active : aiNotes;\n  return templates\n    .map((t) => (t && Array.isArray(t.sections) ? t.sections : []).map(sectionToMarkdown).filter(Boolean).join('\\n\\n'))\n    .filter(Boolean)\n    .join('\\n\\n');\n}\n\n// ---------------------------------------------------------------------------\n// Markdown -> HTML (mesma conversão do step Python do Zap, escapando HTML)\n// ---------------------------------------------------------------------------\nfunction markdownToHtml(text) {\n  text = escapeHtml(text || '', false);\n  text = text.replace(/^### (.*)$/gm, '<h4>$1</h4>');\n  text = text.replace(/^## (.*)$/gm, '<h3>$1</h3>');\n  text = text.replace(/^# (.*)$/gm, '<h2>$1</h2>');\n  text = text.replace(/\\*\\*(.*?)\\*\\*/g, '<b>$1</b>');\n  text = text.replace(/^\\s*[*-] (.*)$/gm, '<li>$1</li>');\n  text = text.replace(/(?:<li>.*?<\\/li>\\n?)+/g, (m) => '<ul>' + m.replace(/\\n/g, '') + '</ul>');\n  text = text.replace(/\\n\\n+/g, '<br><br>');\n  return text.replace(/\\n/g, ' ');\n}\n\nfunction buildNoteHtml(title, recapUrl, aiNotesMd) {\n  const safeTitle = escapeHtml(title || 'Reunião', false);\n  const header = recapUrl\n    ? `<p>Meeting: <a href=\"${escapeHtml(recapUrl, true)}\">${safeTitle}</a> | AI Notes by Fellow</p>`\n    : `<p>Meeting: ${safeTitle} | AI Notes by Fellow</p>`;\n  let body = header + markdownToHtml(aiNotesMd);\n  if (body.length > HUBSPOT_BODY_LIMIT) {\n    let cut = body.slice(0, HUBSPOT_BODY_LIMIT - TRUNCATED_NOTICE.length);\n    if (/[\\uD800-\\uDBFF]$/.test(cut)) cut = cut.slice(0, -1); // não partir emoji ao meio\n    body = cut + TRUNCATED_NOTICE;\n  }\n  return body;\n}\n\nfunction parseHsid(agendaText) {\n  const m = TAG_RE.exec(agendaText || '');\n  return m ? m[1] : null;\n}\n\n// Aceita ISO ou epoch (segundos ou milissegundos). Devolve Date ou null.\nfunction parseTime(value) {\n  if (value === null || value === undefined || value === '') return null;\n  if (typeof value === 'number') return new Date(value > 1e12 ? value : value * 1000);\n  const d = new Date(String(value));\n  return isNaN(d.getTime()) ? null : d;\n}\n\nfunction toIsoSeconds(date) {\n  return date.toISOString().replace(/\\.\\d{3}Z$/, 'Z');\n}\n\nfunction recapUrlFor(eventGuid) {\n  return eventGuid ? `${FELLOW_APP_URL}/meetings/${encodeURIComponent(eventGuid)}/` : null;\n}\n\n// ---------------------------------------------------------------------------\n// Respostas da API\n// ---------------------------------------------------------------------------\nfunction recordingsFromResponse(resp) {\n  return pick(resp, 'recordings.data') || [];\n}\n\nfunction notesFromResponse(resp) {\n  return pick(resp, 'notes.data') || [];\n}\n\nfunction extract(rec) {\n  return {\n    noteId: rec.note_id === null || rec.note_id === undefined ? '' : String(rec.note_id),\n    title: rec.title || 'Reunião',\n    start: rec.started_at || null,\n    recapUrl: recapUrlFor(rec.event_guid),\n    aiNotes: aiNotesToMarkdown(rec.ai_notes),\n  };\n}\n\nfunction isAuthError(err) {\n  if (!err) return false;\n  const status = Number(err.status || err.httpCode || err.statusCode || 0);\n  if (status === 401 || status === 403) return true;\n  const msg = [err.message, err.description, err.name].filter(Boolean).join(' ');\n  return /\\b(401|403)\\b|authoriz|forbidden|credential|unauthori[sz]ed/i.test(msg);\n}\n\nfunction errorMessage(err) {\n  return String(err.message || err.description || JSON.stringify(err)).slice(0, 300);\n}\n\n/**\n * Decide o que fazer com cada gravação. Pura: não chama API nenhuma.\n *\n * ownerResults: [{ owner, recordings: <resposta POST /recordings>, notes: <resposta POST /notes> }\n *                | { owner, error: {...} }]\n * sentIds:      ids de nota já enviados (Set ou array)\n *\n * Retorna { send, noTag, missingAgenda, authErrors, otherErrors, stats }\n */\nfunction plan({ ownerResults, sentIds, now = new Date(), lookbackHours = 72 }) {\n  const sent = sentIds instanceof Set ? sentIds : new Set((sentIds || []).map(String));\n  const cutoff = new Date(now.getTime() - lookbackHours * 3600 * 1000);\n  const seen = new Set();\n  const res = {\n    send: [], noTag: [], missingAgenda: [], authErrors: [], otherErrors: [],\n    stats: { prontas: 0, ja_enviadas: 0, sem_tag: 0, antigas: 0, aguardando_ia: 0, agenda_nao_encontrada: 0 },\n  };\n\n  for (const r of ownerResults || []) {\n    if (r.error) {\n      (isAuthError(r.error) ? res.authErrors : res.otherErrors).push({ owner: r.owner, message: errorMessage(r.error) });\n      continue;\n    }\n    const agendaById = {};\n    const eventStartById = {};\n    for (const n of notesFromResponse(r.notes)) {\n      if (n && n.id !== undefined) {\n        agendaById[String(n.id)] = n.content_markdown || '';\n        eventStartById[String(n.id)] = n.event_start || null;\n      }\n    }\n    for (const rec of recordingsFromResponse(r.recordings)) {\n      const info = extract(rec);\n      const nid = info.noteId;\n      if (!nid) continue;\n      const start = parseTime(info.start);\n      if (start && start < cutoff) { res.stats.antigas++; continue; }\n      if (sent.has(nid) || seen.has(nid)) { res.stats.ja_enviadas++; continue; }\n      if (!info.aiNotes) { res.stats.aguardando_ia++; continue; } // tenta na próxima rodada\n      if (!Object.prototype.hasOwnProperty.call(agendaById, nid)) {\n        // Nota fora da página de /notes desta chave: outra chave pode tê-la; senão, próxima rodada.\n        res.missingAgenda.push({ noteId: nid, owner: r.owner, title: info.title });\n        res.stats.agenda_nao_encontrada++;\n        continue;\n      }\n      seen.add(nid);\n      const projectId = parseHsid(agendaById[nid]);\n      if (!projectId) {\n        res.noTag.push({ noteId: nid, owner: r.owner, title: info.title });\n        res.stats.sem_tag++;\n        continue;\n      }\n      const bodyHtml = buildNoteHtml(info.title, info.recapUrl, info.aiNotes);\n      // Mesmo campo do Zap (\"Event Start\"); sem ele, o início da gravação.\n      const when = parseTime(eventStartById[nid]) || start || now;\n      res.send.push({\n        noteId: nid, owner: r.owner, projectId,\n        timestamp: toIsoSeconds(when),\n        title: info.title, recapUrl: info.recapUrl, bodyHtml, chars: bodyHtml.length,\n        truncated: bodyHtml.endsWith(TRUNCATED_NOTICE),\n      });\n      res.stats.prontas++;\n    }\n  }\n  // Se outra chave achou a agenda, não é pendência.\n  res.missingAgenda = res.missingAgenda.filter((m) => !seen.has(m.noteId));\n  res.stats.agenda_nao_encontrada = res.missingAgenda.length;\n  return res;\n}\n\n// Corpo do POST /crm/v3/objects/notes.\nfunction hubspotPayload(item, assocTypeId = 1249) {\n  return {\n    properties: { hs_timestamp: item.timestamp, hs_note_body: item.bodyHtml },\n    associations: [{\n      to: { id: String(item.projectId) },\n      types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: Number(assocTypeId) }],\n    }],\n  };\n}\n\n// ---- fim da lógica pura ----\nif (typeof module !== 'undefined' && module.exports) {\n  module.exports = {\n    TAG_RE, HUBSPOT_BODY_LIMIT, TRUNCATED_NOTICE, pick, escapeHtml, aiNotesToMarkdown, markdownToHtml,\n    buildNoteHtml, parseHsid, parseTime, recapUrlFor, recordingsFromResponse, notesFromResponse,\n    extract, isAuthError, plan, hubspotPayload,\n  };\n}\n\n\n// ===== Planejar: junta as respostas de todas as chaves e decide o que enviar =====\nconst cfg = $('Config').first().json;\nconst OWNERS = [\n  [\"Matheus\", \"Fellow Matheus: gravações\", \"Fellow Matheus: notas\"],\n  [\"Pessoa2\", \"Fellow Pessoa2: gravações\", \"Fellow Pessoa2: notas\"],\n  [\"Pessoa3\", \"Fellow Pessoa3: gravações\", \"Fellow Pessoa3: notas\"],\n  [\"Pessoa4\", \"Fellow Pessoa4: gravações\", \"Fellow Pessoa4: notas\"],\n  [\"Pessoa5\", \"Fellow Pessoa5: gravações\", \"Fellow Pessoa5: notas\"],\n];\n\n// Junta as páginas de uma resposta paginada num único objeto { <chave>: { data: [...] } }.\nfunction collect(nodeName, key) {\n  let items;\n  try { items = $(nodeName).all(); } catch (e) { return { skipped: true }; } // nó não executou\n  const pages = items.map((i) => i.json || {});\n  const err = pages.find((p) => p.error);\n  if (err) return { error: err.error };\n  if (!pages.some((p) => p && typeof p === 'object' && key in p)) return { skipped: true }; // nó desligado\n  return { body: { [key]: { data: pages.flatMap((p) => (p[key] && p[key].data) || []) } } };\n}\n\nconst ownerResults = [];\nconst skippedOwners = [];\nfor (const [owner, recNode, notesNode] of OWNERS) {\n  const rec = collect(recNode, 'recordings');\n  const notes = collect(notesNode, 'notes');\n  if (rec.error || notes.error) { ownerResults.push({ owner, error: rec.error || notes.error }); continue; }\n  if (rec.skipped || notes.skipped) { skippedOwners.push(owner); continue; }\n  ownerResults.push({ owner, recordings: rec.body, notes: notes.body });\n}\n\nconst sentIds = $('Ler enviadas').all().map((i) => i.json && i.json.note_id).filter(Boolean).map(String);\nconst p = plan({ ownerResults, sentIds, now: new Date(), lookbackHours: cfg.lookbackHours });\n\nreturn [{ json: {\n  dryRun: cfg.dryRun,\n  stats: p.stats,\n  send: p.send.map((s) => ({ ...s, payload: hubspotPayload(s, cfg.assocTypeId) })),\n  noTag: p.noTag,\n  missingAgenda: p.missingAgenda,\n  authErrors: p.authErrors,\n  otherErrors: p.otherErrors,\n  skippedOwners,\n  idsJaEnviados: sentIds.length,\n} }];\n"
+      },
+      "id": "00000000-0000-4000-8000-000000000014",
+      "name": "Planejar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Um item por nota a criar. Em dry-run não sai nada daqui (o HubSpot não é chamado).\nconst p = $input.first().json;\nif (p.dryRun) return [];\nreturn p.send.map((s) => ({ json: s }));\n"
+      },
+      "id": "00000000-0000-4000-8000-000000000015",
+      "name": "Para enviar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3100,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/notes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000016",
+      "name": "HubSpot: criar nota",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3340,
+        160
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "HubSpot - Private App"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Só marca como enviada a nota que o HubSpot aceitou (resposta com id).\n// A saída do HTTP Request tem a mesma ordem da entrada.\nconst sent = $('Para enviar').all();\nconst out = [];\n$input.all().forEach((r, i) => {\n  const s = sent[i] && sent[i].json;\n  if (s && r.json && r.json.id && !r.json.error) {\n    out.push({ json: { note_id: s.noteId, hubspot_note_id: String(r.json.id), projeto: String(s.projectId), via: s.owner, titulo: String(s.title).slice(0, 200) } });\n  }\n});\nreturn out;\n"
+      },
+      "id": "00000000-0000-4000-8000-000000000017",
+      "name": "Marcar enviadas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3580,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "UefD33Ul8NoufSoG",
+          "cachedResultName": "fellow_hubspot_enviadas"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-4000-8000-000000000018",
+      "name": "Gravar enviadas",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        3820,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Resumo da rodada. Termina em ERRO (visível em Executions) se alguma chave do\n// Fellow foi recusada, se o Fellow falhou, ou se o HubSpot recusou alguma nota.\nconst p = $('Planejar').first().json;\nlet toSend = [];\nlet hs = [];\ntry { toSend = $('Para enviar').all(); } catch (e) {}\ntry { hs = $('HubSpot: criar nota').all(); } catch (e) {}\n\nconst falhasHubspot = [];\nlet enviadas = 0;\nhs.forEach((r, i) => {\n  const s = (toSend[i] && toSend[i].json) || {};\n  if (r.json && r.json.id && !r.json.error) enviadas++;\n  else falhasHubspot.push({ noteId: s.noteId, titulo: s.title, projeto: s.projectId,\n    erro: String((r.json && r.json.error && (r.json.error.message || r.json.error.description)) || JSON.stringify(r.json)).slice(0, 300) });\n});\n\nconst resumo = {\n  modo: p.dryRun ? 'DRY-RUN: nada foi enviado ao HubSpot' : 'envio real',\n  enviadas,\n  seriam_enviadas: p.dryRun ? p.send.length : undefined,\n  contagens: p.stats,\n  ids_ja_enviados_na_tabela: p.idsJaEnviados,\n  sem_tag: p.noTag,\n  agenda_nao_encontrada: p.missingAgenda,\n  chaves_recusadas: p.authErrors,\n  outros_erros_fellow: p.otherErrors,\n  falhas_hubspot: falhasHubspot,\n  pessoas_sem_no_ativo: p.skippedOwners,\n};\n\nconst problemas = [];\nfor (const a of p.authErrors) problemas.push(`Chave do Fellow de ${a.owner} recusada (401/403): renove a credencial \"Fellow - ${a.owner}\". Detalhe: ${a.message}`);\nfor (const o of p.otherErrors) problemas.push(`Fellow falhou para ${o.owner}: ${o.message}`);\nfor (const f of falhasHubspot) problemas.push(`HubSpot recusou a nota \"${f.titulo}\" (Projeto ${f.projeto}): ${f.erro}`);\nif (problemas.length) {\n  throw new Error(problemas.length + ' problema(s) nesta rodada:\\n- ' + problemas.join('\\n- ') + '\\n(As outras chaves foram processadas normalmente.)');\n}\n\nconst items = [{ json: resumo }];\nif (p.dryRun) {\n  for (const s of p.send) {\n    items.push({ json: { previa: true, titulo: s.title, projeto_hsid: s.projectId, via: s.owner,\n      hs_timestamp: s.timestamp, caracteres: s.chars, truncada: s.truncated, link_reuniao: s.recapUrl,\n      hs_note_body: s.bodyHtml } });\n  }\n}\nreturn items;\n"
+      },
+      "id": "00000000-0000-4000-8000-000000000019",
+      "name": "Resumo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3100,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Fellow → HubSpot\nLeia o README.md antes de ativar.\n\n1. **Config**: `DRY_RUN = true` até aprovar a prévia (nó **Resumo**).\n2. Uma credencial Header Auth por pessoa (`X-API-KEY`). Nó de quem ainda não tem chave fica **desligado**.\n3. Ids enviados ficam na Data Table **fellow_hubspot_enviadas**.\n4. Erros (chave recusada, HubSpot) fazem a execução terminar em **erro** no nó Resumo.",
+        "height": 300,
+        "width": 420
+      },
+      "id": "00000000-0000-4000-8000-000000000020",
+      "name": "Leia-me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -60
+      ]
+    }
+  ],
+  "connections": {
+    "A cada 15 min": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Ler enviadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler enviadas": {
+      "main": [
+        [
+          {
+            "node": "Fellow Matheus: gravações",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fellow Matheus: gravações": {
+      "main": [
+        [
+          {
+            "node": "Fellow Matheus: notas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fellow Matheus: notas": {
+      "main": [
+        [
+          {
+            "node": "Fellow Pessoa2: gravações",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fellow Pessoa2: gravações": {
+      "main": [
+        [
+          {
+            "node": "Fellow Pessoa2: notas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fellow Pessoa2: notas": {
+      "main": [
+        [
+          {
+            "node": "Fellow Pessoa3: gravações",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fellow Pessoa3: gravações": {
+      "main": [
+        [
+          {
+            "node": "Fellow Pessoa3: notas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fellow Pessoa3: notas": {
+      "main": [
+        [
+          {
+            "node": "Fellow Pessoa4: gravações",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fellow Pessoa4: gravações": {
+      "main": [
+        [
+          {
+            "node": "Fellow Pessoa4: notas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fellow Pessoa4: notas": {
+      "main": [
+        [
+          {
+            "node": "Fellow Pessoa5: gravações",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fellow Pessoa5: gravações": {
+      "main": [
+        [
+          {
+            "node": "Fellow Pessoa5: notas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fellow Pessoa5: notas": {
+      "main": [
+        [
+          {
+            "node": "Planejar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planejar": {
+      "main": [
+        [
+          {
+            "node": "Para enviar",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Resumo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Para enviar": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: criar nota",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot: criar nota": {
+      "main": [
+        [
+          {
+            "node": "Marcar enviadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar enviadas": {
+      "main": [
+        [
+          {
+            "node": "Gravar enviadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveManualExecutions": true,
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all"
+  },
+  "pinData": {}
+}
